@@ -6,9 +6,12 @@ from sklearn.metrics import confusion_matrix, accuracy_score, f1_score, precisio
 import cv2
 import numpy as np
 
-# -----------------------
-# Functie pentru salvarea metricilor si CM
-# -----------------------
+from PIL import Image
+import torch
+from torchvision import transforms
+import os
+
+
 def save_metrics(y_true, y_pred, model_name, results_dir="results", folder=""):
     """
     Calculeaza metrici, salveaza matricea de confuzie si CSV cu predicții.
@@ -42,7 +45,7 @@ def save_metrics(y_true, y_pred, model_name, results_dir="results", folder=""):
     return acc, f1, precision, recall, cm
 
 
-def save_training_history_csv(loss_list, acc_list, filename="results/train_history.csv"):
+def save_training_history_csv(loss_list, acc_list, filename="train_history.csv", results_dir="results/history"):
     """
     Salvează loss și accuracy pe epoci într-un CSV pentru a le putea plota.
 
@@ -91,6 +94,43 @@ def plot_training_history(csv_file, name_pdf=None):
 
     plt.show()
 
+
+def predict_single_image(image_path, model_class, model_path, device, aux_logits=False, num_classes=2):
+    """
+    Predicts class for a single image.
+
+    image_path: str -> calea imaginii
+    model_class: class -> clasa modelului (GoogLeNet, SqueezeNet, MobileNet)
+    model_path: str -> path .pth model
+    device: str -> 'cuda' sau 'cpu'
+    aux_logits: bool -> pentru GoogLeNet
+    num_classes: int -> numarul de clase
+    """
+
+
+    # 1. Load image
+    image = Image.open(image_path).convert("RGB")
+    transform = transforms.Compose([
+        transforms.Resize((224, 224)),
+        transforms.ToTensor(),
+        transforms.Normalize(mean=[0.485, 0.456, 0.406],
+                             std=[0.229, 0.224, 0.225])
+    ])
+    image = transform(image).unsqueeze(0)  # batch dim
+
+    # 2. Load model
+    model = model_class(num_classes=num_classes, aux_logits=aux_logits)
+    model.load_state_dict(torch.load(model_path, map_location=device))
+    model.to(device)
+    model.eval()
+
+    # 3. Predict
+    with torch.no_grad():
+        output = model(image.to(device))
+        probs = torch.softmax(output, dim=1)
+        pred_class = torch.argmax(probs, dim=1).item()
+
+    return pred_class, probs.cpu().numpy()
 
 
 

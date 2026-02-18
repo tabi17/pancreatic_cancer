@@ -3,7 +3,6 @@ import torch.nn as nn
 from torchvision import models
 import torch.nn.functional as F
 
-
 def build_model(model_name, num_classes):
     if model_name == "googlenet":
         model = models.googlenet(
@@ -32,9 +31,7 @@ def build_model(model_name, num_classes):
 def ensemble_voting(models_info, test_loader, device, num_classes):
     models_list = []
 
-    # =============================
-    # Load models
-    # =============================
+    #load models
     for name, path in models_info:
         model = build_model(name, num_classes)
         model.load_state_dict(torch.load(path, map_location=device))
@@ -62,16 +59,14 @@ def ensemble_voting(models_info, test_loader, device, num_classes):
                 logits_list.append(outputs)
                 probs_list.append(F.softmax(outputs, dim=1))
 
-            # =============================
+
             # HARD VOTING
-            # =============================
             preds = [torch.argmax(l, dim=1) for l in logits_list]
             preds = torch.stack(preds)              # [n_models, batch]
             hard_preds, _ = torch.mode(preds, dim=0)
 
-            # =============================
+
             # SOFT VOTING
-            # =============================
             avg_probs = torch.mean(torch.stack(probs_list), dim=0)
             soft_preds = torch.argmax(avg_probs, dim=1)
 
@@ -82,16 +77,13 @@ def ensemble_voting(models_info, test_loader, device, num_classes):
     acc_hard = 100 * correct_hard / total
     acc_soft = 100 * correct_soft / total
 
-    print("\n===== ENSEMBLE RESULTS =====")
+    print("\n ENSEMBLE RESULTS ")
     print(f"Hard Voting Accuracy : {acc_hard:.2f}%")
     print(f"Soft Voting Accuracy : {acc_soft:.2f}%")
 
     return acc_hard, acc_soft
 
 
-# =============================
-# RULARE DIRECTĂ
-# =============================
 if __name__ == "__main__":
     from dataset import get_test_loader
 
@@ -101,9 +93,9 @@ if __name__ == "__main__":
     test_loader = get_test_loader()
 
     models_info = [
-        ("googlenet", "/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect_v/models/googlenet.pth"),
-        ("squeezenet", "/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect_v/models/squeezenet.pth"),
-        ("mobilenet", "/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect_v/models/mobilenet.pth"),
+        ("googlenet", "/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect/models/googlenet.pth"),
+        ("squeezenet", "/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect/models/squeezenet.pth"),
+        ("mobilenet", "/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect/models/mobilenet.pth"),
     ]
 
     ensemble_voting(

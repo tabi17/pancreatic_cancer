@@ -12,12 +12,13 @@ from train_squeezenet import train_model as train_squeezenet
 from test_model import test_model
 from ensemble_voting import ensemble_voting
 from dataset import get_test_loader
+from utils import predict_single_image
+from utils import plot_training_history
+TRAIN_DIR = "/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect/data/train"
+TEST_DIR = "/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect/data/test"
 
-TRAIN_DIR = "/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect_v/data/train"
-TEST_DIR = "/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect_v/data/test"
-
-MODELS_DIR = "/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect_v/models"
-RESULTS_DIR = "/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect_v/results"
+MODELS_DIR = "/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect/models"
+RESULTS_DIR = "/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect/results"
 
 LOG_DIR = f"{RESULTS_DIR}/logs"
 METRICS_DIR = f"{RESULTS_DIR}/metrics"
@@ -28,21 +29,17 @@ os.makedirs(LOG_DIR, exist_ok=True)
 os.makedirs(METRICS_DIR, exist_ok=True)
 os.makedirs(PLOTS_DIR, exist_ok=True)
 os.makedirs(PRED_DIR, exist_ok=True)
-from utils import plot_training_history
 
 # LOGGING
-
 logging.basicConfig(
     filename=f"{LOG_DIR}/run.log",
     level=logging.INFO,
     format="%(asctime)s - %(message)s"
 )
+logging.info("START PIPELINE ")
 
-logging.info("=== START PIPELINE ===")
 
-
-# 1️⃣ TRAIN
-
+# TRAIN
 logging.info("Training GoogleNet")
 train_googlenet(TRAIN_DIR, f"{MODELS_DIR}/googlenet.pth")
 
@@ -53,12 +50,10 @@ logging.info("Training SqueezeNet")
 train_squeezenet(TRAIN_DIR, f"{MODELS_DIR}/squeezenet.pth")
 
 
-# 2️⃣ TEST + SAVE METRICS
-
+# TEST + SAVE METRICS
 def evaluate_and_save(name, model_path):
     metrics = test_model(model_path, TEST_DIR, name)
 
-    # save metrics as JSON
     with open(f"{METRICS_DIR}/{name}_metrics.json", "w") as f:
         json.dump(metrics, f, indent=4)
 
@@ -87,11 +82,12 @@ acc_s = evaluate_and_save("squeezenet", f"{MODELS_DIR}/squeezenet.pth")
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 NUM_CLASSES = 2 #normal si tumor
 
+
 ensemble_acc = ensemble_voting(
     models_info=[
-        ("googlenet", "/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect_v/models/googlenet.pth"),
-        ("squeezenet", "/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect_v/models/squeezenet.pth"),
-        ("mobilenet", "/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect_v/models/mobilenet.pth"),
+        ("googlenet", "/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect/models/googlenet.pth"),
+        ("squeezenet", "/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect/models/squeezenet.pth"),
+        ("mobilenet", "/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect/models/mobilenet.pth"),
     ],
     test_loader = get_test_loader(),
     num_classes=NUM_CLASSES,
@@ -118,13 +114,13 @@ summary = {
 with open(f"{RESULTS_DIR}/summary.json", "w") as f:
     json.dump(summary, f, indent=4)
 
-logging.info("=== END PIPELINE ===")
+logging.info(" END PIPELINE ")
 
 print("\nFINAL RESULTS")
 for k, v in summary.items():
     if isinstance(v, tuple):
         print(f"{k}: ", end="")
-        print(", ".join(f"{x:.4f}" for x in v))  # afișează fiecare float din tuple
+        print(", ".join(f"{x:.4f}" for x in v))
     else:
         print(f"{k}: {v:.4f}")
 
@@ -147,3 +143,4 @@ plot_training_history(
     csv_file="results/train_history_mobilenet.csv",
     name_pdf="results/train_history_mobilenet.pdf"
 )
+

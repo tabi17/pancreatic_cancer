@@ -46,17 +46,17 @@ def train_model(train_dir, model_path, num_epochs=10, batch_size=16):
 
     torch.save(model.state_dict(), model_path)
 
-    # Salvează istoricul pe epoci
+    # salveaz istoricul pe epoci
     save_training_history_csv(
         loss_list=train_losses,
         acc_list=train_accuracies,
-        filename="results/train_history_googlenet.csv"
+        filename="results/history/train_history_googlenet.csv"
     )
 
 
 if __name__ == "__main__":
     train_model(
-        train_dir="/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect_v/data/train",
-        model_path="/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect_v/models/googlenet.pth",
+        train_dir="/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect/data/train",
+        model_path="/home/tabita17/Documents/SCHOOL/M1/IAADPI/proiect/Proiect/models/googlenet.pth",
         num_epochs=10
     )
